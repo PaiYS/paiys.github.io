@@ -1,5 +1,7 @@
 ---
-layout: cv
+layout: redirect
+redirect_to: /#cv
+sitemap: false
 permalink: /cv/
 title: cv
 nav: true

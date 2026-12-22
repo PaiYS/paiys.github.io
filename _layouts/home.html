@@ -1,0 +1,240 @@
+{%- assign home = site.data.home -%}
+<!DOCTYPE html>
+<html lang="{{ site.lang }}" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ site.title }}</title>
+{% seo title=false %}
+<script type="application/ld+json">
+{% include person.json %}
+</script>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥧</text></svg>">
+<script>
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('paiTheme'); } catch (e) {}
+    if (!t) t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t;
+    document.documentElement.classList.add('js');
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/home/style.css?v={{ site.time | date: '%s' }}">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" id="top">
+  <button class="brand" id="brand" type="button" aria-label="Yun Suen Pai, back to top"><span class="pie" aria-hidden="true">🥧</span> Yun Suen Pai</button>
+  <nav id="menu" aria-label="Main">
+    <a href="#about">about</a>
+    <a href="#news">news</a>
+    <a href="#publications">publications</a>
+    <a href="#projects">projects</a>
+    <a href="#people">people</a>
+    <a href="#places">places</a>
+    <a href="#cv">cv</a>
+    <a class="lab" href="https://inclusiverealitylab.org/" target="_blank" rel="noopener">to Inclusive Reality Lab <span aria-hidden="true">↗</span></a>
+  </nav>
+  <button class="round" id="theme" type="button" aria-label="Switch to dark mode"><span aria-hidden="true"></span></button>
+  <button class="round" id="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="menu"><i></i><i></i></button>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="name">
+    <div class="hero-text">
+      <h1 id="name">Yun Suen Pai</h1>
+      <p class="sub">{{ page.subtitle }}</p>
+      <p class="vision">{{ home.vision }}</p>
+      {%- assign topics = "Emotion and Empathy|Assistive Technology|Human Augmentation" | split: "|" %}
+      <ul class="verbs">
+        {%- for v in home.verbs %}{% assign w = v | split: " " | first %}
+        <li><button type="button" data-topic="{{ topics[forloop.index0] }}"><b>{{ w }}</b>{{ v | remove_first: w }}</button></li>
+        {%- endfor %}
+      </ul>
+    </div>
+    <div class="continuum">
+      <div class="stage" id="stage">
+        <canvas id="portrait" width="900" height="900" role="img" aria-label="Portrait of Yun Suen Pai"></canvas>
+        <div class="ar" aria-hidden="true">
+          <span class="tag t1">curious</span>
+          <span class="tag t2"><svg viewBox="0 0 80 24" width="64" height="20"><path d="M0 14h20l5-10 8 18 6-12 4 4h37" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg> 72 bpm</span>
+          <span class="tag t3">dog person</span>
+        </div>
+      </div>
+      <div class="slider">
+        <label for="reality">Drag me from reality to virtuality</label>
+        <input id="reality" type="range" min="0" max="100" value="0" aria-describedby="realityNote">
+        <p id="realityNote" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="about" class="about">
+    <h2>About</h2>
+    <div class="bio" id="bio">{% for p in home.bio %}<p>{{ p }}</p>{% endfor %}</div>
+    <aside class="card where">
+      <h3>Find me</h3>
+      {{ page.profile.address }}
+    </aside>
+  </section>
+
+  <section id="news" class="news">
+    <div class="head">
+      <h2>News</h2>
+      <div class="chips" id="newsYears" role="group" aria-label="Jump to a year"></div>
+      <div class="arrows">
+        <button class="round" id="newsPrev" type="button" aria-label="Newer news">←</button>
+        <button class="round" id="newsNext" type="button" aria-label="Older news">→</button>
+      </div>
+    </div>
+    <ol class="reel" id="reel" tabindex="0" aria-label="News, newest first">{% for n in home.news %}<li class="static"><time datetime="{{ n.date }}">{{ n.date }}</time>{{ n.html }}</li>{% endfor %}</ol>
+  </section>
+
+  <section id="publications" class="pubs">
+    <div class="head">
+      <h2>Publications</h2>
+      <p>Pop a bubble to see the papers inside. Pop a second one to narrow it down.</p>
+    </div>
+    <div class="pubs-grid">
+      <div class="pack" id="bubbles" role="group" aria-label="Research topics"></div>
+      <div class="pub-side">
+        <div class="tools">
+          <input id="q" type="search" placeholder="Search title, author or venue" aria-label="Search publications">
+          <select id="year" aria-label="Year"></select>
+          <button class="btn" id="selected" type="button" aria-pressed="false">Selected</button>
+        </div>
+        <p class="status" id="pubStatus" aria-live="polite"></p>
+        <ol class="publist" id="publist">{% for p in home.publications %}<li class="static"><h3>{% if p.html %}<a href="{{ p.html | escape }}">{{ p.title | escape }}</a>{% else %}{{ p.title | escape }}{% endif %}</h3><p>{{ p.authors | join: ", " | escape }}. {{ p.venue | escape }}, {{ p.year }}.{% if p.pdf %} <a href="/assets/pdf/{{ p.pdf }}">PDF</a>{% endif %}</p></li>{% endfor %}</ol>
+        <button class="btn big" id="more" type="button">Show more papers</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="projects" class="projects">
+    <div class="head">
+      <h2>Projects</h2>
+      <p>A growing collection of cool projects with cool videos.</p>
+      <button class="btn big loud" id="surprise" type="button">Surprise me</button>
+    </div>
+    <div class="grid" id="grid">{% for p in home.projects %}<article class="static"><h3>{{ p.title | escape }}</h3><p>{{ p.desc | escape }}</p>{% for b in p.body %}<p>{{ b | escape }}</p>{% endfor %}<a href="/assets/pdf/{{ p.pdf }}">Paper</a></article>{% endfor %}</div>
+    <button class="btn big" id="allProjects" type="button"></button>
+  </section>
+
+  <section id="people" class="people">
+    <div class="head">
+      <h2>People</h2>
+      <p id="peopleIntro"></p>
+    </div>
+    <div class="tools wide">
+      <b>Papers together</b>
+      <div class="seg" id="minShared" role="group" aria-label="Minimum shared papers"></div>
+      <input id="findPerson" type="search" list="names" placeholder="Find a co-author" aria-label="Find a co-author">
+      <datalist id="names"></datalist>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="split">
+      <div class="pack net" id="net" role="group" aria-label="Co-author network"></div>
+      <div class="card panel" id="personPanel" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section id="places" class="places">
+    <div class="head">
+      <h2>Places</h2>
+      <p>Where the papers were presented. Pick a city to see what was shown there.</p>
+    </div>
+    <div class="tools wide">
+      <div class="seg" id="regions" role="group" aria-label="Map region"></div>
+      <button class="btn big loud" id="tour" type="button">Follow the papers</button>
+    </div>
+    <div class="split">
+      <div class="map" id="map"><svg aria-hidden="true"></svg><div class="pins" id="pins"></div><p class="caption" id="caption" aria-live="polite"></p></div>
+      <div class="card panel" id="placePanel" aria-live="polite"></div>
+    </div>
+    <div class="chips offmap" id="offmap" role="group" aria-label="Papers that are not on the map"></div>
+  </section>
+
+  <section id="cv" class="cv">
+    <div class="head">
+      <h2>CV</h2>
+      <a class="btn big loud" href="/assets/pdf/{{ home.resume }}" target="_blank" rel="noopener">Download PDF</a>
+    </div>
+    <div class="cv-grid">
+      <div class="cv-tabs" id="cvTabs" role="tablist" aria-label="CV sections"></div>
+      <div class="card cv-body" id="cvBody" role="tabpanel" tabindex="0">{% for s in home.cv %}<div class="static"><h3>{{ s.title }}</h3><ul>{% for r in s.contents %}<li>{{ r.year }} {{ r.name }} {{ r.title }} {{ r.institution }} {{ r.value }} {{ r.description | join: "; " }} {{ r.items | join: "; " }}</li>{% endfor %}</ul></div>{% endfor %}</div>
+    </div>
+  </section>
+</main>
+
+<footer id="contact" class="contact">
+  <div class="contact-text">
+    <h2>Say hi</h2>
+    <p>{{ site.contact_note }}</p>
+    <ul class="social">
+      <li><a href="mailto:yun.suen.pai@auckland.ac.nz">Email</a></li>
+      <li><a href="https://scholar.google.com/citations?user=yzVKxRUAAAAJ">Google Scholar</a></li>
+      <li><a href="https://orcid.org/0000-0002-6090-2837">ORCID</a></li>
+      <li><a href="https://www.researchgate.net/profile/Yun-Suen-Pai-2/">ResearchGate</a></li>
+      <li><a href="https://dblp.org/pid/182/7081.html">DBLP</a></li>
+      <li><a href="https://github.com/PaiYS">GitHub</a></li>
+      <li><a href="https://www.linkedin.com/in/yun-suen-pai-96506a213">LinkedIn</a></li>
+      <li><a href="https://twitter.com/yun_suen_pai">Twitter</a></li>
+      <li><a href="https://facebook.com/pai.ys.1">Facebook</a></li>
+      <li><a href="https://www.instagram.com/hci.with.bambi/?igshid=YmMyMTA2M2Y%3D">Bambi's Instagram</a></li>
+      <li><a href="https://inclusiverealitylab.org/">Inclusive Reality Lab</a></li>
+    </ul>
+  </div>
+  <div class="lawn" id="lawn">
+    <p class="hint" id="lawnHint">This is Bambi. Tap the grass to throw a treat.</p>
+    <button class="bambi" id="bambi" type="button" aria-label="Pat Bambi the corgi">
+      <span class="woof" id="woof" aria-hidden="true"></span>
+      <svg viewBox="0 0 170 112" aria-hidden="true">
+        <g class="tail"><ellipse cx="22" cy="50" rx="11" ry="8" fill="#fff6e6"/></g>
+        <g class="legs" fill="#fff6e6">
+          <rect class="l1" x="36" y="74" width="14" height="28" rx="7"/><rect class="l2" x="54" y="74" width="14" height="28" rx="7"/>
+          <rect class="l2" x="94" y="74" width="14" height="28" rx="7"/><rect class="l1" x="110" y="74" width="14" height="28" rx="7"/>
+        </g>
+        <rect x="22" y="38" width="106" height="48" rx="24" fill="#e8963f"/>
+        <path d="M44 86c0-14 60-16 74-4 8-12 14-28 6-40l-14 0c-2 24-20 32-66 44z" fill="#fff6e6"/>
+        <path d="M100 26l2-24c8 2 16 10 18 18zM136 20c2-8 8-16 16-18l0 26z" fill="#e8963f"/>
+        <path d="M105 20l1-11c5 2 8 6 9 10zM142 18c1-4 3-7 6-9l0 12z" fill="#f7b9a0"/>
+        <ellipse cx="127" cy="38" rx="28" ry="25" fill="#e8963f"/>
+        <path d="M127 14c5 8 6 14 7 20 10 2 20 6 18 14-3 10-14 15-25 15s-20-5-22-13c0-8 8-14 16-16 1-6 2-12 6-20z" fill="#fff6e6"/>
+        <circle cx="115" cy="35" r="4" fill="#2b2320"/><circle cx="141" cy="35" r="4" fill="#2b2320"/>
+        <ellipse cx="129" cy="45" rx="6" ry="4.5" fill="#2b2320"/>
+        <path d="M122 53q7 6 14 0" fill="none" stroke="#2b2320" stroke-width="2.5" stroke-linecap="round"/>
+        <path class="tongue" d="M126 55h7v5a3.5 3.5 0 0 1-7 0z" fill="#f2776b"/>
+      </svg>
+    </button>
+  </div>
+  <p class="small">© Yun Suen Pai. {{ site.footer_text }}</p>
+</footer>
+
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <div class="dlg-bar">
+    <button class="btn" id="dlgPrev" type="button">← Previous</button>
+    <button class="btn" id="dlgNext" type="button">Next →</button>
+    <button class="round" id="dlgClose" type="button" aria-label="Close">×</button>
+  </div>
+  <div id="dlgBody"></div>
+</dialog>
+
+<!-- AI chat bubble -->
+<script src="https://cdn.botpress.cloud/webchat/v3.6/inject.js"></script>
+<script src="https://files.bpcontent.cloud/2026/06/21/09/20260621093143-43JKUOWM.js" defer></script>
+<div id="bp-nudge" class="bp-nudge" role="button" tabindex="0" aria-label="Open the AI chatbot">
+  <button class="bp-nudge-close" type="button" aria-label="Dismiss">×</button>
+  <span>👋 Hi! I'm an AI version of Yun Suen Pai. Ask me about my research.</span>
+</div>
+
+{% include scripts/analytics.html %}
+<script src="https://cdn.jsdelivr.net/npm/d3@7" onerror="document.documentElement.classList.remove('js')"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+<script src="/assets/home/data.js?v={{ site.time | date: '%s' }}"></script>
+<script src="/assets/home/app.js?v={{ site.time | date: '%s' }}"></script>
+</body>
+</html>

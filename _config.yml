@@ -162,6 +162,7 @@ exclude:
   - Gemfile
   - Gemfile.lock
   - vendor
+  - prototype
 keep_files:
   - CNAME
   - .nojekyll
@@ -195,7 +196,7 @@ defaults:
 # -----------------------------------------------------------------------------
 
 jekyll-minifier:
-  exclude: ['robots.txt']
+  exclude: ['robots.txt', 'assets/home/*']
   uglifier_args:
     harmony: true
 

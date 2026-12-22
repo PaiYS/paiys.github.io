@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="{{ site.lang }}">
+<head>
+<meta charset="utf-8">
+<title>{{ page.title }} | {{ site.first_name }} {{ site.last_name }}</title>
+<link rel="canonical" href="{{ '/' | absolute_url }}">
+<meta http-equiv="refresh" content="0; url={{ page.redirect_to }}">
+<script>location.replace("{{ page.redirect_to }}");</script>
+</head>
+<body><p>This page has moved to <a href="{{ page.redirect_to }}">the homepage</a>.</p></body>
+</html>

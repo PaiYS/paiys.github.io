@@ -1,6 +1,7 @@
 ---
-layout: about
-title: about
+layout: home
+title: Yun Suen Pai
+image: /assets/img/pai_uoa.jpg
 permalink: /
 subtitle: <a href='https://profiles.auckland.ac.nz/yun-suen-pai/about'>Senior Lecturer</a>, director of <a href='https://inclusiverealitylab.org/'>Inclusive Reality Lab</a>.
 
