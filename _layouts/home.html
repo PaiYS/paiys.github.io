@@ -145,14 +145,14 @@
   <section id="places" class="places">
     <div class="head">
       <h2>Places</h2>
-      <p>Where the papers were presented. Pick a city to see what was shown there.</p>
+      <p>Where the papers were presented. Drag the map to spin the world, and pick a city to see what was shown there.</p>
     </div>
     <div class="tools wide">
       <div class="seg" id="regions" role="group" aria-label="Map region"></div>
       <button class="btn big loud" id="tour" type="button">Follow the papers</button>
     </div>
     <div class="split">
-      <div class="map" id="map"><svg aria-hidden="true"></svg><div class="pins" id="pins"></div><p class="caption" id="caption" aria-live="polite"></p></div>
+      <div class="map" id="map" tabindex="0" role="group" aria-label="World map. Use the arrow keys to move it."><svg aria-hidden="true"></svg><div class="pins" id="pins"></div><p class="caption" id="caption" aria-live="polite"></p></div>
       <div class="card panel" id="placePanel" aria-live="polite"></div>
     </div>
     <div class="chips offmap" id="offmap" role="group" aria-label="Papers that are not on the map"></div>
@@ -189,7 +189,7 @@
     </ul>
   </div>
   <div class="lawn" id="lawn">
-    <p class="hint" id="lawnHint">This is Bambi. Tap the grass to throw a treat.</p>
+    <p class="hint" id="lawnHint">This is Bambi. Pat her, or tap the grass to throw a treat.</p>
     <button class="bambi" id="bambi" type="button" aria-label="Pat Bambi the corgi">
       <span class="woof" id="woof" aria-hidden="true"></span>
       <svg viewBox="0 0 170 112" aria-hidden="true">

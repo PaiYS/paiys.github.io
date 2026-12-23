@@ -283,55 +283,108 @@
 
   /* ---------- places ---------- */
   const towns = d3.groups(P.filter(p => p.kind === 'city'), p => p.city).map(([city, papers]) => ({ city, papers, ll: [D.cities[city][1], D.cities[city][0]] }));
-  const REGION = { World: null, 'Asia Pacific': [[98, 42], [170, -42]], Europe: [[-8, 60], [30, 36]], Americas: [[-162, 56], [-70, 12]] };
+  const REGION = { World: null, 'Asia Pacific': [[96, 42], [187, -45]], Europe: [[-8, 60], [30, 36]], Americas: [[-162, 56], [-70, 12]] };
   const map = $('#map'), svg = d3.select('#map > svg'), gLand = svg.append('g'), gStem = svg.append('g');
-  let region = small() ? 'Asia Pacific' : 'World', view = { k: 1, x: 0, y: 0 }, proj, town = null, world = null;
+  const home = { city: 'Auckland, New Zealand', ll: [174.76, -36.85], home: true }, marks = towns.concat(home);
+  // eye is what the map looks at: the longitude and latitude in the middle, and the zoom. Longitude wraps, so the world can spin forever.
+  let region = small() ? 'Asia Pacific' : 'World', eye = { lon: 155, lat: 12, k: 1 }, unit = 1, middle = 12, proj, town = null, land = null, borders = null, flight = null;
+  const outline = gLand.append('path').attr('class', 'land'), lines = gLand.append('path').attr('class', 'borders');
+  const clampTo = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const flat = lon => d3.geoNaturalEarth1().rotate([-lon, 0]);
   function fit() {
     const W = map.clientWidth, H = map.clientHeight;
-    proj = d3.geoNaturalEarth1().rotate([-155, 0]);   // Pacific in the middle, New Zealand not cut off
-    proj.fitExtent([[10, 10], [W - 10, H - 10]], { type: 'MultiPoint', coordinates: d3.range(-180, 180, 10).flatMap(l => [[l, -48], [l, 72]]) });
-    gLand.selectAll('*').remove();
-    if (world) {
-      const path = d3.geoPath(proj);
-      gLand.append('path').attr('class', 'land').attr('d', path(topojson.feature(world, world.objects.countries)));
-      gLand.append('path').attr('class', 'borders').attr('d', path(topojson.mesh(world, world.objects.countries, (a, b) => a !== b)));
-    }
-    look(region, true);
+    const p = flat(155).fitExtent([[10, 10], [W - 10, H - 10]], { type: 'MultiPoint', coordinates: d3.range(-180, 180, 10).flatMap(l => [[l, -48], [l, 72]]) });
+    unit = p.scale(); middle = p.invert([W / 2, H / 2])[1];
+    if (region) look(region, true); else { draw(); layout(); }
+  }
+  function draw() {
+    const W = map.clientWidth, H = map.clientHeight;
+    proj = flat(eye.lon).scale(unit * eye.k).translate([W / 2, 0]);
+    proj.translate([W / 2, H / 2 - proj([eye.lon, eye.lat])[1]]);
+    if (land) { const path = d3.geoPath(proj); outline.attr('d', path(land)); lines.attr('d', path(borders)); }
+    marks.forEach(t => { const p = proj(t.ll); t.tx = p[0]; t.ty = p[1]; t.out = t.tx < 4 || t.tx > W - 4 || t.ty < 4 || t.ty > H - 4; });
   }
   function look(name, now) {
-    region = name; const W = map.clientWidth, H = map.clientHeight, b = REGION[name];
-    if (!b) view = { k: 1, x: 0, y: 0 };
-    else {
-      const pts = [[b[0][0], b[0][1]], [b[1][0], b[1][1]], [b[0][0], b[1][1]], [b[1][0], b[0][1]]].map(proj), xs = d3.extent(pts, p => p[0]), ys = d3.extent(pts, p => p[1]);
-      const k = Math.min(W / (xs[1] - xs[0]), H / (ys[1] - ys[0])) * .9;
-      view = { k, x: W / 2 - k * (xs[0] + xs[1]) / 2, y: H / 2 - k * (ys[0] + ys[1]) / 2 };
+    region = name; const b = REGION[name]; let to = { lon: 155, lat: middle, k: 1 };   // Pacific in the middle, New Zealand not cut off
+    if (b) {
+      const lon = (b[0][0] + b[1][0]) / 2, p = flat(lon).scale(unit).translate([0, 0]);
+      const pts = [[b[0][0], b[0][1]], [b[1][0], b[1][1]], [b[0][0], b[1][1]], [b[1][0], b[0][1]]].map(p), xs = d3.extent(pts, p => p[0]), ys = d3.extent(pts, p => p[1]);
+      to = { lon, lat: p.invert([0, (ys[0] + ys[1]) / 2])[1], k: Math.min(map.clientWidth / (xs[1] - xs[0]), map.clientHeight / (ys[1] - ys[0])) * .9 };
     }
-    const to = `translate(${view.x},${view.y}) scale(${view.k})`;
-    if (now || calm) gLand.interrupt().attr('transform', to); else gLand.transition().duration(700).attr('transform', to);
-    [...$('#regions').children].forEach(x => press(x, x.textContent === name));
-    pins();
+    pressRegion(); fly(to, now);
   }
-  function pins() {
-    const W = map.clientWidth, H = map.clientHeight, size = small() ? 21 : 25;
-    towns.forEach(t => { const p = proj(t.ll); t.tx = p[0] * view.k + view.x; t.ty = p[1] * view.k + view.y; t.r = size + Math.sqrt(t.papers.length) * 3; t.out = t.tx < 4 || t.tx > W - 4 || t.ty < 4 || t.ty > H - 4; t.x = t.tx; t.y = t.ty - t.r - 10; });
-    const vis = towns.filter(t => !t.out);
-    const sim = d3.forceSimulation(vis).force('x', d3.forceX(t => t.tx).strength(.12)).force('y', d3.forceY(t => t.ty - t.r - 10).strength(.12)).force('c', d3.forceCollide(t => t.r + 3).iterations(6)).stop();
-    for (let i = 0; i < 260; i++) { sim.tick(); vis.forEach(t => { t.x = Math.max(t.r + 4, Math.min(W - t.r - 4, t.x)); t.y = Math.max(t.r + 4, Math.min(H - t.r - 30, t.y)); }); }
-    towns.forEach(t => { t.el.classList.toggle('off', t.out); t.el.style.width = t.el.style.height = t.r * 2 + 'px'; t.el.style.transform = `translate(${t.x - t.r}px,${t.y - t.r}px)`; });
-    const s = gStem.selectAll('g').data(vis, t => t.city).join(e => { const g = e.append('g'); g.append('line').attr('class', 'stem'); g.append('circle').attr('class', 'dot').attr('r', 4); return g; });
+  function pressRegion() { [...$('#regions').children].forEach(x => press(x, x.textContent === region)); }
+  function stopFlight() { if (flight) flight.stop(); flight = null; map.classList.remove('moving'); }
+  function fly(to, now) {
+    stopFlight();
+    if (now || calm) { eye = to; draw(); layout(); return; }
+    const from = eye, turn = (to.lon - from.lon + 540) % 360 - 180;   // the short way round
+    map.classList.add('moving');
+    flight = d3.timer(ms => {
+      const u = Math.min(1, ms / 700), q = d3.easeCubicInOut(u);
+      eye = { lon: from.lon + turn * q, lat: from.lat + (to.lat - from.lat) * q, k: from.k + (to.k - from.k) * q };
+      draw(); follow();
+      if (u === 1) { stopFlight(); eye = to; draw(); layout(); }
+    });
+  }
+  // Spread the pins so none overlap. Home stays exactly on New Zealand and the others make room.
+  function layout(keep) {
+    const W = map.clientWidth, H = map.clientHeight, size = small() ? 21 : 25, up = t => t.ty - (t.home ? 0 : t.r + 10);
+    marks.forEach(t => { t.r = t.home ? 24 : size + Math.sqrt(t.papers.length) * 3; t.x = keep ? t.tx + t.ox : t.tx; t.y = keep ? t.ty + t.oy : up(t); });
+    home.fx = home.tx; home.fy = home.ty;
+    const vis = marks.filter(t => !t.out);
+    const sim = d3.forceSimulation(vis).force('x', d3.forceX(t => t.tx).strength(.12)).force('y', d3.forceY(up).strength(.12)).force('c', d3.forceCollide(t => t.r + 3).iterations(6)).stop();
+    for (let i = 0; i < 260; i++) { sim.tick(); vis.forEach(t => { t.x = clampTo(t.x, t.r + 4, W - t.r - 4); t.y = clampTo(t.y, t.r + 4, H - t.r - 30); }); }
+    marks.forEach(t => { t.ox = t.out ? 0 : t.x - t.tx; t.oy = t.out ? up(t) - t.ty : t.y - t.ty; t.el.style.width = t.el.style.height = t.r * 2 + 'px'; });
+    follow().style('opacity', 0).transition().delay(calm ? 0 : 500).duration(calm ? 0 : 200).style('opacity', 1);
+  }
+  // Keep every pin with its city while the map moves.
+  function follow() {
+    marks.forEach(t => { t.x = t.tx + t.ox; t.y = t.ty + t.oy; t.el.classList.toggle('off', t.out); t.el.style.transform = `translate(${t.x - t.r}px,${t.y - t.r}px)`; });
+    const s = gStem.selectAll('g').data(towns.filter(t => !t.out), t => t.city).join(e => { const g = e.append('g'); g.append('line').attr('class', 'stem'); g.append('circle').attr('class', 'dot').attr('r', 4); return g; });
     s.select('line').attr('x1', t => t.tx).attr('y1', t => t.ty).attr('x2', t => t.x).attr('y2', t => t.y); s.select('circle').attr('cx', t => t.tx).attr('cy', t => t.ty);
-    s.style('opacity', 0).transition().delay(calm ? 0 : 500).duration(calm ? 0 : 200).style('opacity', 1);
+    return s.interrupt().style('opacity', 1);
   }
+  // Drag anywhere, pins included. Sideways spins the world, up and down slides it. On touch, up and down still scrolls the page.
+  function moveMap(from, dx, dy) {
+    const W = map.clientWidth, H = map.clientHeight, p = from.proj, row = clampTo(p.invert([W / 2, from.y])[1] || 0, -75, 80);
+    const perDegree = p([from.eye.lon + 1, row])[0] - W / 2, mid = clampTo(H / 2 - dy, p([from.eye.lon, 75])[1], p([from.eye.lon, -55])[1]);
+    const lon = from.eye.lon - dx / perDegree;
+    eye = { lon: ((lon + 180) % 360 + 360) % 360 - 180, lat: p.invert([W / 2, mid])[1], k: from.eye.k };
+    region = null; pressRegion(); draw();
+  }
+  let grab = null, slid = false;
+  map.addEventListener('pointerdown', e => {
+    slid = false; if (!e.isPrimary || e.button !== 0) return;
+    const r = map.getBoundingClientRect(); grab = { id: e.pointerId, sx: e.clientX, sy: e.clientY, y: e.clientY - r.top, touch: e.pointerType === 'touch' };
+  });
+  addEventListener('pointermove', e => {
+    if (!grab || e.pointerId !== grab.id) return;
+    const dx = e.clientX - grab.sx, dy = e.clientY - grab.sy;
+    if (!slid) { if (Math.hypot(dx, dy) < 6) return; slid = true; stopFlight(); grab.eye = eye; grab.proj = proj; map.classList.add('moving'); }
+    moveMap(grab, dx, grab.touch ? 0 : dy); follow();
+  });
+  const drop = () => { if (!grab) return; grab = null; if (slid) { map.classList.remove('moving'); layout(true); setTimeout(() => { slid = false; }); } };
+  addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
+  map.addEventListener('click', e => { if (slid) { slid = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  map.addEventListener('dragstart', e => e.preventDefault());
+  map.addEventListener('keydown', e => {
+    const d = { ArrowLeft: [70, 0], ArrowRight: [-70, 0], ArrowUp: [0, 70], ArrowDown: [0, -70] }[e.key]; if (!d || e.target !== map) return;
+    e.preventDefault(); stopFlight(); moveMap({ eye, proj, y: map.clientHeight / 2 }, d[0], d[1]); layout(true);
+  });
   function panel(title, papers, note) {
     const box = $('#placePanel'); box.scrollTop = 0;
     box.innerHTML = `<h3>${esc(title)}</h3><p>${note ? esc(note) : count(papers.length, 'paper') + '.'}</p>` + d3.groups(papers, p => (p.series || 'Other') + (p.kind === 'journal' ? '' : ' ' + p.year) + (p.planned ? ', planned for ' + p.planned : '')).map(([k, l]) => `<h4>${esc(k)}</h4><ol>${l.map(mini).join('')}</ol>`).join('');
   }
   function pickTown(t, quiet) {
-    town = t; towns.forEach(x => press(x.el, x === t)); [...$('#offmap').children].forEach(b => press(b, false));
+    town = t; marks.forEach(x => press(x.el, x === t)); [...$('#offmap').children].forEach(b => press(b, false));
     if (!t) { $('#placePanel').innerHTML = `<h3>Pick a city</h3><p>${count(towns.length, 'city').replace('citys', 'cities')}, ${count(P.filter(p => p.kind === 'city').length, 'paper')}. The number on each pin is how many papers were presented there.</p>`; return; }
-    panel(t.city, t.papers); if (small() && !quiet) $('#placePanel').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    if (t.home) $('#placePanel').innerHTML = '<h3>Auckland, New Zealand</h3><p>🏠 Home base. This is where I work, as a Senior Lecturer at the School of Computer Science, University of Auckland, and director of the Inclusive Reality Lab.</p><p><a class="btn" href="https://profiles.auckland.ac.nz/yun-suen-pai/about">University profile</a> <a class="btn" href="https://inclusiverealitylab.org/">Inclusive Reality Lab</a></p>';
+    else panel(t.city, t.papers);
+    if (small() && !quiet) $('#placePanel').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
   }
   towns.forEach(t => { t.el = button('pin', `${t.papers.length}<b>${esc(t.city.split(',')[0])}</b>`, () => { stopTour(); pickTown(town === t ? null : t); }); t.el.setAttribute('aria-label', `${t.city}, ${count(t.papers.length, 'paper')}`); $('#pins').append(t.el); });
+  home.el = button('pin home', '<span aria-hidden="true">🏠</span><b>I work here</b>', () => { stopTour(); pickTown(town === home ? null : home); }); home.el.setAttribute('aria-label', 'Auckland, New Zealand, where I work'); $('#pins').append(home.el);
   Object.keys(REGION).forEach(r => $('#regions').append(button('', r, () => { stopTour(); look(r); })));
   [['online', 'Held online', 'These editions went online during the pandemic, so there is no city to pin.'], ['journal', 'Journals', ''], ['thesis', 'Theses', ''], ['unknown', 'Location not confirmed', 'I could not confirm where these were presented.']].forEach(([k, name, note]) => {
     const l = P.filter(p => p.kind === k); if (!l.length) return;
@@ -344,7 +397,7 @@
   function stopTour() { if (!tour) return; clearInterval(tour); tour = null; $('#caption').textContent = ''; $('#tour').textContent = 'Follow the papers'; }
   function step() { if (at >= stops.length) { stopTour(); return; } const s = stops[at++]; $('#caption').textContent = `${s.y}: ${s.s}, ${s.t.city.split(',')[0]}`; pickTown(s.t, true); }
   $('#tour').addEventListener('click', () => { if (tour) return stopTour(); if (region !== 'World') look('World'); at = 0; tour = setInterval(step, 1300); $('#tour').textContent = 'Stop'; step(); });
-  d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json').then(w => { world = w; fit(); }).catch(() => { $('#caption').textContent = 'The map outline could not load, the pins still work.'; });
+  d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json').then(w => { land = topojson.feature(w, w.objects.countries); borders = topojson.mesh(w, w.objects.countries, (a, b) => a !== b); fit(); }).catch(() => { $('#caption').textContent = 'The map outline could not load, the pins still work.'; });
 
   /* ---------- cv ---------- */
   const one = r => `<div class="row"><div class="y">${esc(r.year || r.name || '')}</div><div>${r.title ? `<h3>${r.title}</h3>` : ''}${r.institution ? `<p>${r.institution}</p>` : ''}${r.value ? `<div>${r.value}</div>` : ''}${(r.description || r.items) ? `<ul>${(r.description || r.items).map(x => `<li>${x}</li>`).join('')}</ul>` : ''}</div></div>`;
@@ -357,18 +410,32 @@
   cvShow(small() ? 0 : 2);
 
   /* ---------- Bambi ---------- */
-  const dog = $('#bambi'), lawn = $('#lawn'), WOOF = ['Woof!', 'Boop!', 'Borf!', 'More pats please', 'Is that a treat?']; let dx = 0, pats = 0, eaten = 0, busy = false;
+  const dog = $('#bambi'), lawn = $('#lawn'); let dx = 0, eaten = 0, busy = false, ignored = null;
+  const SAYS = {
+    pat: ['Much thanks, hooman!', 'Such pats. Very wow.', 'Heckin good scritches!', 'Boop received!', 'Do not stop, hooman', 'Am good girl? Am good girl!', 'Best hooman. 11/10'],
+    snack: ['Ooh! Snacc!', 'Heckin yes!', 'Mine mine mine!', 'Zoomies activated!'],
+    eat: ['Nom nom. Much thanks, hooman!', 'Such snacc. So yum.', 'Mlem mlem mlem', 'One more? Pretty pls?', '14/10 would nom again', 'Am full. Just kidding.'],
+    ignored: ['Gib food please', 'Hooman? Hello?', 'Am smol and hungry', 'Much ignore. So sad.', 'Will do a sit for snacc', 'Did u forget Bambi?', 'One pat? Smol pat?', 'Did a concern. Need treat.']
+  }, turn = {};
   const dogTo = x => { dx = x; dog.style.transform = `translateX(${x}px)`; };
-  const bark = t => { const w = $('#woof'); w.textContent = t; w.classList.add('on'); clearTimeout(bark.t); bark.t = setTimeout(() => w.classList.remove('on'), 1600); };
+  function bark(mood) {
+    const w = $('#woof'), i = turn[mood] = (turn[mood] ?? -1) + 1; w.textContent = SAYS[mood][i % SAYS[mood].length];
+    const half = w.offsetWidth / 2 + 10; w.style.left = Math.max(half, Math.min(lawn.clientWidth - half, dx + dog.offsetWidth / 2)) - dx + 'px';   // never cut off at the edge
+    w.classList.add('on'); clearTimeout(bark.t); bark.t = setTimeout(() => w.classList.remove('on'), 2600);
+  }
+  // If nobody plays with her while she is on screen, she asks for attention.
+  const waitForHooman = () => { clearInterval(ignored); ignored = setInterval(() => { if (!busy && !document.hidden) bark('ignored'); }, 7000); };
+  new IntersectionObserver(([e]) => { if (e.isIntersecting) waitForHooman(); else clearInterval(ignored); }, { threshold: .5 }).observe(lawn);
   dogTo(Math.min(innerWidth * .4, innerWidth - 240));
-  dog.addEventListener('click', e => { e.stopPropagation(); bark(WOOF[pats++ % WOOF.length]); dog.classList.remove('hop'); void dog.offsetWidth; dog.classList.add('hop'); });
-  lawn.addEventListener('click', e => {
-    if (busy) return; busy = true;
+  dog.addEventListener('click', e => { e.stopPropagation(); waitForHooman(); bark('pat'); dog.classList.remove('hop'); void dog.offsetWidth; dog.classList.add('hop'); });
+  const throwTreat = e => {
+    if (busy || e.target.closest('a')) return; busy = true; waitForHooman();
     const x = e.clientX - lawn.getBoundingClientRect().left, w = dog.offsetWidth, treat = el('span', 'treat', '🦴'); treat.style.left = x + 'px'; lawn.append(treat);
     const left = x < dx + w / 2, to = Math.max(0, Math.min(lawn.clientWidth - w, left ? x - w * .22 : x - w * .78)), ms = calm ? 10 : Math.max(300, Math.abs(to - dx) * 3.2);
-    dog.classList.toggle('left', left); dog.classList.add('walk'); dog.style.transitionDuration = ms + 'ms'; dogTo(to);
-    setTimeout(() => { dog.classList.remove('walk'); treat.remove(); eaten++; bark('Nom nom'); $('#lawnHint').textContent = `Treats eaten: ${eaten}`; busy = false; }, ms + 60);
-  });
+    dog.classList.toggle('left', left); dog.classList.add('walk'); dog.style.transitionDuration = ms + 'ms'; dogTo(to); bark('snack');
+    setTimeout(() => { dog.classList.remove('walk'); treat.remove(); eaten++; bark('eat'); $('#lawnHint').textContent = `Treats eaten: ${eaten}`; busy = false; }, ms + 60);
+  };
+  lawn.addEventListener('click', throwTreat); $('.small').addEventListener('click', throwTreat);   // the strip below is grass too
 
   /* ---------- chatbot nudge, same rules as the live site ---------- */
   (function () {

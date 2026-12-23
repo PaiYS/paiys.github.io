@@ -166,13 +166,15 @@ dialog::backdrop { background: rgb(23 50 58 / .6); }
 .panel li.p { padding: 12px 0; border-top: 2px solid var(--line); line-height: 1.35; overflow-wrap: anywhere; } .panel li.p small { color: var(--soft); display: block; margin-top: 3px; font-size: .92rem; }
 .panel li.p a { display: block; padding: 2px 0; }
 .panel .btn { margin-top: 14px; }
-.map { position: relative; background: var(--sea); border-radius: var(--r); overflow: hidden; height: min(820px, 86svh); min-height: 600px; }
+.map { position: relative; background: var(--sea); border-radius: var(--r); overflow: hidden; height: min(820px, 86svh); min-height: 600px; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.map.moving, .map.moving .pin { cursor: grabbing; } .map.moving .pin { transition: background .2s; }
 .map > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .map .land { fill: var(--land); } .map .borders { fill: none; stroke: var(--sea); vector-effect: non-scaling-stroke; }
 .map .stem { stroke: var(--ink); stroke-width: 2; } .map .dot { fill: var(--ink); }
 .pin { position: absolute; left: 0; top: 0; border: 3px solid var(--ink); border-radius: 50%; background: var(--sun); color: var(--on); font: 800 1.15rem var(--head); padding: 0; display: grid; place-items: center; transition: transform .7s cubic-bezier(.4, 0, .2, 1), background .2s, opacity .3s; }
 [data-theme="dark"] .pin { border-color: var(--paper); }
 .pin:hover, .pin[aria-pressed="true"] { background: var(--coral); z-index: 3; }
+.pin.home { background: var(--leaf); font-size: 1.4rem; z-index: 2; } .pin.home b { display: block; top: calc(100% + 3px); font-size: .8rem; padding: 1px 9px; }
 .pin.off { opacity: 0; pointer-events: none; visibility: hidden; }
 .pin b { position: absolute; top: calc(100% + 5px); font: 700 .9rem var(--body); background: var(--card); color: var(--ink); padding: 3px 11px; border-radius: 99px; white-space: nowrap; display: none; pointer-events: none; }
 .pin:hover b, .pin:focus-visible b, .pin[aria-pressed="true"] b { display: block; }
@@ -202,9 +204,9 @@ dialog::backdrop { background: rgb(23 50 58 / .6); }
 .bambi .tail { transform-origin: 30px 52px; animation: wag .35s ease-in-out infinite alternate; }
 .bambi.walk .l1 { animation: step .2s linear infinite alternate; } .bambi.walk .l2 { animation: step .2s linear infinite alternate-reverse; }
 .bambi.hop svg { animation: hop .45s ease-out 2; } .bambi.left.hop svg { animation-name: hopl; }
-.woof { position: absolute; left: 50%; top: -34px; translate: -50%; background: var(--card); color: var(--ink); font-weight: 700; padding: 6px 16px; border-radius: 99px; white-space: nowrap; opacity: 0; transition: opacity .2s; } .woof.on { opacity: 1; }
+.woof { position: absolute; z-index: 1; left: 50%; top: -52px; translate: -50%; background: var(--card); color: var(--ink); font-weight: 700; padding: 6px 16px; border-radius: 99px; white-space: nowrap; opacity: 0; transition: opacity .2s; } .woof.on { opacity: 1; }
 .treat { position: absolute; top: 182px; font-size: 1.8rem; translate: -50%; pointer-events: none; }
-.small { background: var(--leaf); color: var(--on); margin: -1px calc(var(--pad) * -1) 0; position: relative; padding: 6px 110px 24px var(--pad); } .small a { color: inherit; }
+.small { background: var(--leaf); color: var(--on); margin: -1px calc(var(--pad) * -1) 0; position: relative; padding: 6px 110px 24px var(--pad); cursor: pointer; } .small a { color: inherit; }
 @keyframes wag { from { rotate: -14deg; } to { rotate: 18deg; } } @keyframes step { from { transform: translateY(0); } to { transform: translateY(-7px); } }
 @keyframes hop { 50% { transform: translateY(-26px); } } @keyframes hopl { 0%, 100% { transform: scaleX(-1); } 50% { transform: scaleX(-1) translateY(-26px); } }
 .slice { position: fixed; z-index: 90; pointer-events: none; font: 800 2rem var(--head); left: 0; top: 0; }
