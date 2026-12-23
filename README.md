@@ -48,7 +48,7 @@ The host city for each conference and year is listed under `EDITIONS` in `_plugi
 | `_layouts/home.html` | The homepage |
 | `assets/home/style.css` | Colours for both themes (at the top) and all styling |
 | `assets/home/app.js` | Bubbles, network, map, filters and the rest of the interactions |
-| `_includes/chatbot.html` | Chat bubble on the blog pages. The homepage has its own copy in `_layouts/home.html` |
+| `_includes/chatbot.html` | Chat bubble for pages using the old theme layout (none at the moment). The homepage has its own copy in `_layouts/home.html` |
 | `_layouts/redirect.html` | Sends old addresses such as `/publications/` to the right part of the homepage |
 | `prototype/` | The design prototype, kept for reference. Not published |
 
