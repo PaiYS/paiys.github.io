@@ -166,18 +166,21 @@ dialog::backdrop { background: rgb(23 50 58 / .6); }
 .panel li.p { padding: 12px 0; border-top: 2px solid var(--line); line-height: 1.35; overflow-wrap: anywhere; } .panel li.p small { color: var(--soft); display: block; margin-top: 3px; font-size: .92rem; }
 .panel li.p a { display: block; padding: 2px 0; }
 .panel .btn { margin-top: 14px; }
-.map { position: relative; background: var(--sea); border-radius: var(--r); overflow: hidden; height: min(820px, 86svh); min-height: 600px; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.map { position: relative; background: var(--sea); border-radius: var(--r); overflow: hidden; overflow: clip; height: min(820px, 86svh); min-height: 600px; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .map.moving, .map.moving .pin { cursor: grabbing; } .map.moving .pin { transition: background .2s; }
 .map > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .map .land { fill: var(--land); } .map .borders { fill: none; stroke: var(--sea); vector-effect: non-scaling-stroke; }
 .map .stem { stroke: var(--ink); stroke-width: 2; } .map .dot { fill: var(--ink); }
 .pin { position: absolute; left: 0; top: 0; border: 3px solid var(--ink); border-radius: 50%; background: var(--sun); color: var(--on); font: 800 1.15rem var(--head); padding: 0; display: grid; place-items: center; transition: transform .7s cubic-bezier(.4, 0, .2, 1), background .2s, opacity .3s; }
 [data-theme="dark"] .pin { border-color: var(--paper); }
-.pin:hover, .pin[aria-pressed="true"] { background: var(--coral); z-index: 3; }
+.pin[aria-pressed="true"] { background: var(--coral); z-index: 3; }
 .pin.home { background: var(--leaf); font-size: 1.4rem; z-index: 2; } .pin.home b { display: block; top: calc(100% + 3px); font-size: .8rem; padding: 1px 9px; }
+/* several cities in one pin */
+.pin.many { box-shadow: 0 0 0 3px var(--card), 0 0 0 6px var(--ink); } [data-theme="dark"] .pin.many { box-shadow: 0 0 0 3px var(--sea), 0 0 0 6px var(--paper); }
 .pin.off { opacity: 0; pointer-events: none; visibility: hidden; }
-.pin b { position: absolute; top: calc(100% + 5px); font: 700 .9rem var(--body); background: var(--card); color: var(--ink); padding: 3px 11px; border-radius: 99px; white-space: nowrap; display: none; pointer-events: none; }
-.pin:hover b, .pin:focus-visible b, .pin[aria-pressed="true"] b { display: block; }
+.pin b { position: absolute; top: calc(100% + 5px); font: 700 .9rem var(--body); background: var(--card); color: var(--ink); padding: 3px 11px; border-radius: 99px; white-space: nowrap; display: none; pointer-events: none; transform: translateX(var(--nudge, 0)); }
+.pin:focus-visible b, .pin[aria-pressed="true"] b { display: block; }
+@media (hover: hover) { .pin:hover { background: var(--coral); z-index: 3; } .pin:hover b { display: block; } }
 .caption { position: absolute; left: 22px; top: 18px; font: 800 clamp(1.3rem, 2.4vw, 2.2rem)/1.1 var(--head); pointer-events: none; }
 .offmap { margin-top: 20px; }
 
@@ -235,10 +238,12 @@ dialog::backdrop { background: rgb(23 50 58 / .6); }
   .head > :last-child:not(p) { margin-left: 0; }
   .tools > input, .tools > .seg, .tools > .btn { flex: 1 1 100%; } .pub-side .tools select, .pub-side .tools .btn { flex: 1 1 40%; }
   .seg button { flex: 1; padding: 8px 6px; }
-  .map { height: 560px; min-height: 0; } #net { height: 640px; min-height: 0; }
+  .map { height: 440px; min-height: 0; } #net { height: 640px; min-height: 0; }
+  .pin { font-size: 1.05rem; } .pin.home { font-size: 1.2rem; }
   .bambi { width: 180px; top: 86px; } .dlg-bar .btn { padding-inline: 13px; }
   .bp-nudge { max-width: 220px; right: 16px; bottom: 88px; }
 }
+@media (max-width: 960px) and (max-height: 500px) { .map { height: max(300px, 86svh); min-height: 0; } }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }

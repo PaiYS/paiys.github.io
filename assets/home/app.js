@@ -280,17 +280,17 @@
 
   /* ---------- places ---------- */
   const towns = d3.groups(P.filter(p => p.kind === 'city'), p => p.city).map(([city, papers]) => ({ city, papers, ll: [D.cities[city][1], D.cities[city][0]] }));
-  const REGION = { World: null, 'Asia Pacific': [[96, 42], [187, -45]], Europe: [[-8, 60], [30, 36]], Americas: [[-162, 56], [-70, 12]] };
+  const REGION = { World: null, 'Asia Pacific': [[94, 50], [187, small() ? -60 : -47]], Europe: [[-8, 60], [30, 36]], Americas: [[-162, 56], [-70, 12]] };
   const map = $('#map'), svg = d3.select('#map > svg'), gLand = svg.append('g'), gStem = svg.append('g');
   const home = { city: 'Auckland, New Zealand', ll: [174.76, -36.85], home: true }, marks = towns.concat(home);
   // eye is what the map looks at: the longitude and latitude in the middle, and the zoom. Longitude wraps, so the world can spin forever.
-  let region = small() ? 'Asia Pacific' : 'World', eye = { lon: 155, lat: 12, k: 1 }, unit = 1, middle = 12, proj, town = null, land = null, borders = null, flight = null;
+  let region = 'World', eye = { lon: 155, lat: 12, k: 1 }, unit = 1, middle = 12, proj, town = null, land = null, borders = null, flight = null;
   const outline = gLand.append('path').attr('class', 'land'), lines = gLand.append('path').attr('class', 'borders');
   const clampTo = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const flat = lon => d3.geoNaturalEarth1().rotate([-lon, 0]);
   function fit() {
     const W = map.clientWidth, H = map.clientHeight;
-    const p = flat(155).fitExtent([[10, 10], [W - 10, H - 10]], { type: 'MultiPoint', coordinates: d3.range(-180, 180, 10).flatMap(l => [[l, -48], [l, 72]]) });
+    const p = flat(155).fitExtent([[10, 10], [W - 10, H - (small() ? 56 : 10)]], { type: 'MultiPoint', coordinates: d3.range(-180, 180, 10).flatMap(l => [[l, -48], [l, 72]]) });
     unit = p.scale(); middle = p.invert([W / 2, H / 2])[1];
     if (region) look(region, true); else { draw(); layout(); }
   }
@@ -324,22 +324,53 @@
       if (u === 1) { stopFlight(); eye = to; draw(); layout(); }
     });
   }
+  // On small screens, cities too close to tell apart share the pin of the biggest one. Tapping it zooms in until they separate.
+  const CLOSE = 290, NEAREST = 14;
+  const pinSize = t => t.home ? (small() ? 21 : 24) : small() ? 17 + Math.sqrt(t.sum) * 2.4 : 25 + Math.sqrt(t.sum) * 3;
+  function gather() {
+    const leads = [];
+    towns.forEach(t => { t.into = null; t.with = [t]; t.sum = t.papers.length; });
+    if (small() && unit * eye.k < CLOSE) [...towns].sort((a, b) => a.out - b.out || b.sum - a.sum).forEach(t => {
+      const l = leads.find(l => Math.hypot(l.tx - t.tx, l.ty - t.ty) < (pinSize(l) + pinSize(t)) * .85);
+      if (l) { t.into = l; l.with.push(t); l.sum += t.sum; } else leads.push(t);
+    });
+    towns.forEach(t => {
+      t.el.firstChild.data = t.sum; t.el.classList.toggle('many', t.with.length > 1);
+      t.el.setAttribute('aria-label', t.with.length > 1 ? `${t.with.map(x => x.city.split(',')[0]).join(', ')}, ${count(t.sum, 'paper')}. Zoom in` : `${t.city}, ${count(t.sum, 'paper')}`);
+    });
+    mark();
+  }
+  // Highlight the picked city, or the shared pin it is part of.
+  function mark() {
+    const on = town && (town.into || town);
+    marks.forEach(t => {
+      press(t.el, t === on); if (t.home) return;
+      const name = (t === on ? town : t).city.split(',')[0]; t.el.lastChild.textContent = t.with.length > 1 && t !== on ? `${name} and ${t.with.length - 1} more` : name;
+    });
+  }
+  function zoomTo(group) {
+    const at = group.map(t => t.ll), lons = d3.extent(at, l => (l[0] + 360) % 360), lats = d3.extent(at, l => l[1]), xs = d3.extent(group, t => t.tx), ys = d3.extent(group, t => t.ty);
+    const grow = Math.min((map.clientWidth - 130) / Math.max(1, xs[1] - xs[0]), (map.clientHeight - 170) / Math.max(1, ys[1] - ys[0]));
+    region = null; pressRegion(); fly({ lon: (lons[0] + lons[1]) / 2, lat: (lats[0] + lats[1]) / 2, k: Math.min(NEAREST, eye.k * grow) });
+  }
   // Spread the pins so none overlap. Home stays exactly on New Zealand and the others make room.
   function layout(keep) {
-    const W = map.clientWidth, H = map.clientHeight, size = small() ? 21 : 25, up = t => t.ty - (t.home ? 0 : t.r + 10);
-    marks.forEach(t => { t.r = t.home ? 24 : size + Math.sqrt(t.papers.length) * 3; t.x = keep ? t.tx + t.ox : t.tx; t.y = keep ? t.ty + t.oy : up(t); });
+    const W = map.clientWidth, H = map.clientHeight, ring = t => t.with && t.with.length > 1 ? 6 : 0, up = t => t.ty - (t.home ? 0 : t.r + 10);
+    gather();
+    marks.forEach(t => { t.r = pinSize(t); t.x = keep ? t.tx + t.ox : t.tx; t.y = keep ? t.ty + t.oy : up(t); });
     home.fx = home.tx; home.fy = home.ty;
-    const vis = marks.filter(t => !t.out);
-    const sim = d3.forceSimulation(vis).force('x', d3.forceX(t => t.tx).strength(.12)).force('y', d3.forceY(up).strength(.12)).force('c', d3.forceCollide(t => t.r + 3).iterations(6)).stop();
-    for (let i = 0; i < 260; i++) { sim.tick(); vis.forEach(t => { t.x = clampTo(t.x, t.r + 4, W - t.r - 4); t.y = clampTo(t.y, t.r + 4, H - t.r - 30); }); }
-    marks.forEach(t => { t.ox = t.out ? 0 : t.x - t.tx; t.oy = t.out ? up(t) - t.ty : t.y - t.ty; t.el.style.width = t.el.style.height = t.r * 2 + 'px'; });
+    const vis = marks.filter(t => !t.out && !t.into);
+    const sim = d3.forceSimulation(vis).force('x', d3.forceX(t => t.tx).strength(.12)).force('y', d3.forceY(up).strength(.12)).force('c', d3.forceCollide(t => t.r + ring(t) + 3).iterations(6)).stop();
+    for (let i = 0; i < 260; i++) { sim.tick(); vis.forEach(t => { const m = t.r + ring(t) + 4; t.x = clampTo(t.x, m, W - m); t.y = clampTo(t.y, m, H - t.r - 30); }); }
+    marks.forEach(t => { const free = t.out || t.into; t.ox = free ? 0 : t.x - t.tx; t.oy = free ? up(t) - t.ty : t.y - t.ty; t.el.style.width = t.el.style.height = t.r * 2 + 'px';
+      const half = t.el.lastChild.textContent.length * 4.4 + 14, x = t.tx + t.ox; t.el.style.setProperty('--nudge', Math.round(clampTo(x, Math.min(half, W / 2), Math.max(W - half, W / 2)) - x) + 'px'); });
     follow().style('opacity', 0).transition().delay(calm ? 0 : 500).duration(calm ? 0 : 200).style('opacity', 1);
   }
   // Keep every pin with its city while the map moves.
   function follow() {
-    marks.forEach(t => { t.x = t.tx + t.ox; t.y = t.ty + t.oy; t.el.classList.toggle('off', t.out); t.el.style.transform = `translate(${t.x - t.r}px,${t.y - t.r}px)`; });
+    marks.forEach(t => { t.x = t.tx + t.ox; t.y = t.ty + t.oy; t.el.classList.toggle('off', !!(t.out || t.into)); t.el.style.transform = `translate(${t.x - t.r}px,${t.y - t.r}px)`; });
     const s = gStem.selectAll('g').data(towns.filter(t => !t.out), t => t.city).join(e => { const g = e.append('g'); g.append('line').attr('class', 'stem'); g.append('circle').attr('class', 'dot').attr('r', 4); return g; });
-    s.select('line').attr('x1', t => t.tx).attr('y1', t => t.ty).attr('x2', t => t.x).attr('y2', t => t.y); s.select('circle').attr('cx', t => t.tx).attr('cy', t => t.ty);
+    s.select('line').attr('x1', t => t.tx).attr('y1', t => t.ty).attr('x2', t => t.into ? t.tx : t.x).attr('y2', t => t.into ? t.ty : t.y); s.select('circle').attr('cx', t => t.tx).attr('cy', t => t.ty);
     return s.interrupt().style('opacity', 1);
   }
   // Drag anywhere, pins included. Sideways spins the world, up and down slides it. On touch, up and down still scrolls the page.
@@ -364,6 +395,22 @@
   const drop = () => { if (!grab) return; grab = null; if (slid) { map.classList.remove('moving'); layout(true); setTimeout(() => { slid = false; }); } };
   addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
   map.addEventListener('click', e => { if (slid) { slid = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  // Two fingers zoom, around the point between them.
+  let pinch = null;
+  const fingers = e => { const [a, b] = e.touches, r = map.getBoundingClientRect(); return { d: Math.max(20, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)), x: (a.clientX + b.clientX) / 2 - r.left, y: (a.clientY + b.clientY) / 2 - r.top }; };
+  map.addEventListener('touchstart', e => {
+    if (e.touches.length !== 2) return;
+    e.preventDefault(); stopFlight(); stopTour(); grab = null; const f = fingers(e);
+    pinch = { d: f.d, k: eye.k, at: proj.invert([f.x, f.y]) }; map.classList.add('moving');
+  }, { passive: false });
+  map.addEventListener('touchmove', e => {
+    if (!pinch || e.touches.length !== 2) return;
+    e.preventDefault(); const f = fingers(e);
+    eye = { ...eye, k: clampTo(pinch.k * f.d / pinch.d, 1, NEAREST) }; draw();
+    const p = proj(pinch.at); moveMap({ eye, proj, y: p[1] }, f.x - p[0], f.y - p[1]); follow();
+  }, { passive: false });
+  const unpinch = e => { if (!pinch || e.touches.length > 1) return; pinch = null; map.classList.remove('moving'); layout(true); };
+  map.addEventListener('touchend', unpinch); map.addEventListener('touchcancel', unpinch);
   map.addEventListener('dragstart', e => e.preventDefault());
   map.addEventListener('keydown', e => {
     const d = { ArrowLeft: [70, 0], ArrowRight: [-70, 0], ArrowUp: [0, 70], ArrowDown: [0, -70] }[e.key]; if (!d || e.target !== map) return;
@@ -374,13 +421,13 @@
     box.innerHTML = `<h3>${esc(title)}</h3><p>${note ? esc(note) : count(papers.length, 'paper') + '.'}</p>` + d3.groups(papers, p => (p.series || 'Other') + (p.kind === 'journal' ? '' : ' ' + p.year) + (p.planned ? ', planned for ' + p.planned : '')).map(([k, l]) => `<h4>${esc(k)}</h4><ol>${l.map(mini).join('')}</ol>`).join('');
   }
   function pickTown(t, quiet) {
-    town = t; marks.forEach(x => press(x.el, x === t)); [...$('#offmap').children].forEach(b => press(b, false));
-    if (!t) { $('#placePanel').innerHTML = `<h3>Pick a city</h3><p>${count(towns.length, 'city').replace('citys', 'cities')}, ${count(P.filter(p => p.kind === 'city').length, 'paper')}. The number on each pin is how many papers were presented there.</p>`; return; }
+    town = t; mark(); [...$('#offmap').children].forEach(b => press(b, false));
+    if (!t) { $('#placePanel').innerHTML = `<h3>Pick a city</h3><p>${count(towns.length, 'city').replace('citys', 'cities')}, ${count(P.filter(p => p.kind === 'city').length, 'paper')}. The number on each pin is how many papers were presented there.${small() ? ' A pin with a double ring holds a few cities. Tap it to zoom in, or pinch the map.' : ''}</p>`; return; }
     if (t.home) $('#placePanel').innerHTML = '<h3>Auckland, New Zealand</h3><p>🏠 Home base. This is where I work, as a Senior Lecturer at the School of Computer Science, University of Auckland, and director of the Inclusive Reality Lab.</p><p><a class="btn" href="https://profiles.auckland.ac.nz/yun-suen-pai/about">University profile</a> <a class="btn" href="https://inclusiverealitylab.org/">Inclusive Reality Lab</a></p>';
     else panel(t.city, t.papers);
     if (small() && !quiet) $('#placePanel').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
   }
-  towns.forEach(t => { t.el = button('pin', `${t.papers.length}<b>${esc(t.city.split(',')[0])}</b>`, () => { stopTour(); pickTown(town === t ? null : t); }); t.el.setAttribute('aria-label', `${t.city}, ${count(t.papers.length, 'paper')}`); $('#pins').append(t.el); });
+  towns.forEach(t => { t.el = button('pin', `${t.papers.length}<b>${esc(t.city.split(',')[0])}</b>`, () => { stopTour(); if (t.with.length > 1) zoomTo(t.with); else pickTown(town === t ? null : t); }); $('#pins').append(t.el); });
   home.el = button('pin home', '<span aria-hidden="true">🏠</span><b>I work here</b>', () => { stopTour(); pickTown(town === home ? null : home); }); home.el.setAttribute('aria-label', 'Auckland, New Zealand, where I work'); $('#pins').append(home.el);
   Object.keys(REGION).forEach(r => $('#regions').append(button('', r, () => { stopTour(); look(r); })));
   [['online', 'Held online', 'These editions went online during the pandemic, so there is no city to pin.'], ['journal', 'Journals', ''], ['thesis', 'Theses', ''], ['unknown', 'Location not confirmed', 'I could not confirm where these were presented.']].forEach(([k, name, note]) => {

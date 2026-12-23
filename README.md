@@ -32,7 +32,7 @@ A network of co-authors. Pick someone to see the papers written together and who
 
 ### Places
 
-A map of where the papers were presented. Drag it to spin the world, pick a city to see its papers, or press "Follow the papers" for a tour in order. The house marks where I work, in Auckland, New Zealand.
+A map of where the papers were presented. Drag it to spin the world, pick a city to see its papers, or press "Follow the papers" for a tour in order. The house marks where I work, in Auckland, New Zealand. On phones, cities close together share a pin with a double ring: tap it to zoom in, or pinch the map.
 
 ![Spinning the world map and picking the house on New Zealand](.github/images/places.gif)
 
