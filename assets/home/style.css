@@ -87,7 +87,7 @@ h1 { font-size: clamp(3.3rem, 8.6vw, 11rem); font-weight: 800; letter-spacing: -
 #portrait { width: 100%; height: 100%; display: block; background: var(--sky); }
 .tag { position: absolute; background: var(--card); color: var(--ink); border: 2px solid var(--ink); border-radius: 99px; padding: 8px 16px; font-weight: 700; display: flex; gap: 8px; align-items: center; transform: scale(0); transition: transform .35s cubic-bezier(.3, 1.6, .6, 1); }
 .stage.on .tag { transform: scale(1); }
-.t1 { top: 12%; left: 0; background: var(--sun); color: var(--on); } .t2 { bottom: 24%; right: -1%; } .t3 { bottom: 7%; left: 7%; background: var(--leaf); color: var(--on); }
+.t1 { top: 12%; left: 0; background: var(--sun); color: var(--on); } .t2 { bottom: 12%; right: -1%; } .t3 { bottom: 7%; left: 7%; background: var(--leaf); color: var(--on); }
 .tag.t2 svg { color: var(--coral); }
 .slider { max-width: 520px; margin: 22px auto 0; text-align: center; }
 .slider label { font-weight: 700; }

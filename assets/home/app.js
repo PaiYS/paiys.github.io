@@ -19,7 +19,7 @@
   $('#theme').addEventListener('click', () => {
     root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
     try { localStorage.setItem('paiTheme', root.dataset.theme); } catch (e) {}
-    themeLabel(); drawPortrait();
+    themeLabel();
   });
   themeLabel();
 
@@ -50,23 +50,20 @@
   document.querySelectorAll('main section[id]').forEach(s => spy.observe(s));
 
   /* ---------- hero: the reality to virtuality slider ---------- */
-  const cv = $('#portrait'), cx = cv.getContext('2d'), tiny = document.createElement('canvas'), face = new Image();
+  const cv = $('#portrait'), cx = cv.getContext('2d'), layer = document.createElement('canvas'), face = new Image(), avatar = new Image();
   const NOTES = [[12, 'Reality. Just me and a camera.'], [45, 'Augmented reality. Same world, a few extra layers.'],
     [80, 'Augmented virtuality. Mostly digital, still recognisably me.'], [101, 'Virtual reality. Hello from the other side.']];
   function drawPortrait() {
     if (!face.complete || !face.naturalWidth) return;
-    const v = +$('#reality').value, t = Math.max(0, (v - 40) / 60), W = cv.width;
-    cx.globalAlpha = 1; cx.imageSmoothingEnabled = true; cx.drawImage(face, 0, 0, W, W);
-    if (t > 0) {
-      const n = Math.round(90 - 62 * Math.sqrt(t)), c = W / n;
-      tiny.width = tiny.height = n;
-      tiny.getContext('2d').drawImage(face, 0, 0, n, n);
-      cx.globalAlpha = Math.min(1, t * 5); cx.imageSmoothingEnabled = false; cx.drawImage(tiny, 0, 0, W, W);
-      cx.fillStyle = getComputedStyle(root).getPropertyValue('--sky'); cx.beginPath();
-      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-        cx.rect(x * c, y * c, c, c); cx.moveTo((x + 1) * c, (y + .5) * c); cx.arc((x + .5) * c, (y + .5) * c, c * (.7 - .24 * t), 0, 7);
-      }
-      cx.fill('evenodd'); cx.globalAlpha = 1;
+    const v = +$('#reality').value, W = cv.width, ease = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+    cx.drawImage(face, 0, 0, W, W);
+    if (v > 0 && avatar.complete && avatar.naturalWidth) {
+      // The two pictures line up, so this is a plain fade. The world around me turns virtual first, my face last.
+      const lx = layer.getContext('2d'), mask = lx.createRadialGradient(W * .5, W * .42, W * .14, W * .5, W * .42, W * .46);
+      layer.width = layer.height = W; lx.drawImage(avatar, 0, 0, W, W);
+      mask.addColorStop(0, `rgba(0,0,0,${ease((v - 30) / 70)})`); mask.addColorStop(1, `rgba(0,0,0,${ease(v / 70)})`);
+      lx.globalCompositeOperation = 'destination-in'; lx.fillStyle = mask; lx.fillRect(0, 0, W, W);
+      cx.drawImage(layer, 0, 0);
     }
     const k = 50 * (1 - v / 100), b = [k * .9, k * 1.1, k * 1.05, k * .85].map(x => Math.min(50, x + 5) + '%').join(' ');
     cv.style.borderRadius = b;
@@ -74,7 +71,7 @@
     const note = NOTES.find(x => v < x[0])[1];
     if ($('#realityNote').textContent !== note) $('#realityNote').textContent = note;
   }
-  face.onload = drawPortrait; face.src = '/assets/home/thumbs/portrait.webp';
+  face.onload = avatar.onload = drawPortrait; face.src = '/assets/home/thumbs/portrait.webp'; avatar.src = '/assets/home/thumbs/avatar.webp';
   $('#reality').addEventListener('input', drawPortrait);
 
   /* ---------- about, news ---------- */

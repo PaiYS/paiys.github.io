@@ -12,6 +12,12 @@ Live at **https://yunsuenpai.com**
 
 Everything lives on one interactive page, in light and dark mode.
 
+### Reality to virtuality
+
+The portrait slides from a photo to a virtual avatar. The world changes first, the face last.
+
+![Dragging the slider from the photo to the avatar](.github/images/portrait.gif)
+
 ### Publications
 
 Pick topic bubbles to filter the papers, and combine them to narrow things down. There is also search, a year filter and selected papers.
@@ -38,7 +44,7 @@ The resident corgi. She accepts pats and treats, and complains when ignored.
 
 ### And the rest
 
-Projects with their videos and papers, news, the full CV, a portrait that slides from reality to virtuality, and an AI chat bubble (Botpress). It all works in dark mode and on phones.
+Projects with their videos and papers, news, the full CV and an AI chat bubble (Botpress). It all works in dark mode and on phones.
 
 ![The map in dark mode](.github/images/places-dark.png)
 
@@ -58,6 +64,7 @@ The page is generated from these files. Edit them, push to `master`, and the gra
 | Intro, bio and address | `_pages/about.md` |
 | Site title, description, contact note | `_config.yml` |
 | Social links | the footer of `_layouts/home.html` |
+| Portrait and avatar | `portrait.webp` and `avatar.webp` in `assets/home/thumbs/`. Keep them square, with the face in the same spot |
 | What Bambi says | `SAYS` in `assets/home/app.js` |
 | Links for search engines (`sameAs`) | `_includes/person.json` |
 
